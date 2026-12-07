@@ -1,0 +1,48 @@
+name: watch
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # База SQLite хранится в кэше: каждый запуск берёт последнюю и сохраняет новую.
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/listings.db
+          key: db-${{ github.run_id }}
+          restore-keys: db-
+
+      - name: run
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DB_PATH: data/listings.db
+          LOG_LEVEL: INFO
+          USER_AGENT: "rental-watcher/0.1 (github-actions)"
+        run: python -m app.main --once
+
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/listings.db
+          key: db-${{ github.run_id }}
