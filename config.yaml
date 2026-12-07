@@ -1,0 +1,63 @@
+# Дефолты (см. README): Москва, аренда на длительный срок, Telegram, Docker на VPS.
+city: "Москва"
+currency: "RUB"
+
+schedule:
+  interval_minutes: 7        # допустимо 5..10
+  jitter_seconds: 30
+
+http:
+  timeout: 20
+  retries: 3
+  backoff_base: 2.0
+  min_interval_per_host: 3.0 # секунд между запросами к одному хосту
+  respect_robots: true
+
+notify:
+  max_per_cycle: 10          # анти-спам: больше -> одно сводное сообщение
+  send_interval: 1.1         # пауза между сообщениями, сек
+  first_run_silent: true     # первый проход источника только запоминает объявления
+
+filters:
+  price_min: 20000
+  price_max: 80000
+  rooms: [1, 2]              # 0 = студия
+  area_min: 25
+  area_max: null
+  districts_include: []      # пусто = любой; сравнение по подстроке
+  districts_exclude: []
+  keywords_include: []       # хотя бы одно из слов (если список не пуст)
+  keywords_exclude: ["посуточно", "на сутки", "по часам", "хостел", "подселение"]
+  long_term_only: true       # отбрасывать явно краткосрочные
+  strict_unknown: false      # true: отбрасывать, если поле не распознано
+
+sources:
+  # RSS/Atom-лента сохранённого поиска, если площадка легально её отдаёт.
+  - name: example_rss
+    type: rss
+    enabled: false
+    url: "https://example.com/rent/feed.xml"
+
+  # Универсальный HTML-адаптер: селекторы подбираются под конкретный сайт.
+  # Включать только если ToS и robots.txt площадки разрешают автоматический доступ.
+  - name: example_html
+    type: html_generic
+    enabled: false
+    url: "https://example.com/rent?city=moscow"
+    base_url: "https://example.com"
+    item_selector: "div.listing"
+    id_attr: "data-id"
+    fields:
+      link: "a.title@href"
+      title: "a.title"
+      price: ".price"
+      address: ".address"
+      description: ".desc"
+
+  - name: cian
+    type: cian_stub
+    enabled: false
+
+  - name: avito
+    type: avito_stub
+    enabled: false
